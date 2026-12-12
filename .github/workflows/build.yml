@@ -1,0 +1,22 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Giải nén và thêm cấu hình Firebase
+        run: |
+          zip=$(ls Qanta*.zip | sort -V | tail -1)
+          unzip -oq "$zip" -d src
+          cp google-services*.json src/app/google-services.json
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with: { path: ~/.android/debug.keystore, key: qanta-keystore }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: 8.7 }
+      - run: gradle assembleDebug --stacktrace
+        working-directory: src
+      - uses: actions/upload-artifact@v4
+        with: { name: Qanta-apk, path: src/app/build/outputs/apk/debug/*.apk }
